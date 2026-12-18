@@ -129,3 +129,24 @@ class Server(unittest.TestCase):
         self.assertNotIn('/secret',self.http.paths)
         self.assertEqual(slow['history'][0]['code'],0)
         self.assertTrue(850<=slow['history'][0]['ms']<1900)
+
+    def test_restart_and_retention(self):
+        import sqlite3
+        from contextlib import closing
+        token = self.account('restart')
+        mid = self.api('monitors',self.monitor('/restart'),token,201)[0]['data']['id']
+        self.wait_for(token,lambda ms: ms[0]['status']=='online')
+        self.stop()
+        with closing(sqlite3.connect(self.env['DATABASE'])) as db:
+            db.execute("UPDATE monitors SET busy=1,due=0 WHERE id=?",(mid,))
+            db.executemany("INSERT INTO checks(monitor,ms,code,online) VALUES(?,10,?,?)",
+                           [(mid,200 if n%2 else 500,n%2) for n in range(510)])
+            db.commit()
+            for table,limit in [('checks',500),('incidents',100)]:
+                self.assertEqual(db.execute(f'SELECT count(*) FROM {table} WHERE monitor=?',(mid,)).fetchone()[0],limit)
+        type(self).proc = subprocess.Popen(['./build/server'],env=self.env)
+        for _ in range(70):
+            if self.http.paths.count('/restart')>=2: break
+            time.sleep(.05)
+        self.assertEqual(self.http.paths.count('/restart'),2)
+        self.api('monitors/delete',{'id':mid},token)
