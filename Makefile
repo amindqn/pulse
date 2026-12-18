@@ -1,11 +1,12 @@
 SOURCES = $(wildcard apps/backend/*.salam apps/frontend/*.salam)
-.PHONY: build dev lint format test setup seed
+.PHONY: build dev run lint format test setup seed
 build: build/server
 build/server: $(SOURCES) salam.toml Makefile
 	mkdir -p build
 	awk '/^import / && !seen[$$0]++' $(SOURCES) > build/main.salam
 	awk '!/^import /' $(SOURCES) >> build/main.salam
 	salam build build/main.salam -o $@
+run: dev
 dev: build
 	./build/server
 lint: build

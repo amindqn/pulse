@@ -19,3 +19,4 @@ jobs:
           test -x "$binary"
           dirname "$binary" >> "$GITHUB_PATH"
       - run: salam --version && make setup seed lint test
+      - run: make -n run

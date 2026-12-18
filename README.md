@@ -9,7 +9,7 @@ Use Salam 0.7.6, SQLite 3.38+ with JSON functions, POSIX make and awk, and Pytho
 ```sh
 make setup       # compile and migrate
 make seed        # optional, empty development database only
-make dev         # http://127.0.0.1:8102
+make run         # or make dev · http://127.0.0.1:8102
 ```
 
 Run from this directory. `make build` produces `build/server`. Run `./build/server` here so SQL and CSS files resolve. Stop with Ctrl+C. Export variables in the shell, e.g. `PORT=8202 DATABASE=local.db make dev`. See .env.example for defaults. No automatic dotenv loading. SECURE_COOKIE=1 requires HTTPS. The default local server binds only to loopback.
