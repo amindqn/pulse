@@ -49,7 +49,7 @@ func handle(h: i64):
         success(h, user)
         ret
     end
-    fail(h, 404, "NOT_FOUND", "Route not found")
+    domain(h, db, user, path, method)
 end
 
 func main(): int:

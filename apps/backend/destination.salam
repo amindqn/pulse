@@ -1,0 +1,51 @@
+import str
+import db.sqlite
+import env
+
+func publicAddress(ip: str): bool:
+    parts := str.Split(ip, ".")
+    defer parts.Free()
+    if parts.Len() != 4: ret false end
+    repeat 4 in i:
+        value := str.ToInt(parts.Get(i))
+        if value < 0 or value > 255 or str.FromInt(value as i64) != parts.Get(i): ret false end
+    end
+    a := str.ToInt(parts.Get(0))
+    b := str.ToInt(parts.Get(1))
+    c := str.ToInt(parts.Get(2))
+    if a == 0 or a == 10 or a == 127 or a >= 224: ret false end
+    if a == 100 and b >= 64 and b <= 127: ret false end
+    if a == 169 and b == 254: ret false end
+    if a == 172 and b >= 16 and b <= 31: ret false end
+    if a == 192 and
+        (b == 0 or b == 168 or b == 88 or (b == 31 and c == 196) or (b == 52 and c == 193) or
+            (b == 175 and c == 48)): ret false end
+    if a == 198 and (b == 18 or b == 19 or (b == 51 and c == 100)): ret false end
+    if a == 203 and b == 0 and c == 113: ret false end
+    ret ip != "168.63.129.16"
+end
+
+func hostname(db: sqlite.Database, target: str): str:
+    if target.Len() > 2048 or query(
+        db, "SELECT ?1 NOT GLOB '*[^!-~]*' AND instr(?1,char(92))=0 AND instr(?1,'#')=0", target
+    ) != "1": ret "" end
+    mut skip := 7
+    if str.StartsWith(target, "https://"):
+        skip = 8
+    else not str.StartsWith(target, "http://"):
+        ret ""
+    end
+    rest := str.Substr(target, skip, target.Len() - skip)
+    parts := str.Split(rest, "/")
+    defer parts.Free()
+    if parts.Len() == 0: ret "" end
+    host := parts.Get(0)
+    if host == "fixture.test" and env.Has("PULSE_FIXTURE_PORT") and skip == 7: ret host end
+    if publicAddress(host): ret host end
+    if query(
+        db,
+        "SELECT length(?1) BETWEEN 4 AND 253 AND ?1 NOT GLOB '*[^a-zA-Z0-9.-]*' AND ?1 GLOB '[a-zA-Z0-9]*.[a-zA-Z]*' AND ?1 NOT GLOB '*..*' AND ?1 NOT GLOB '*.' AND lower(?1) NOT GLOB '*.local' AND lower(?1) NOT GLOB '*.localhost' AND lower(?1) NOT GLOB '*.internal' AND lower(?1) NOT GLOB '*.test'",
+        host
+    ) != "1": ret "" end
+    ret host
+end

@@ -49,8 +49,10 @@ func initialize():
     if query(db, "PRAGMA user_version") == "0":
         script(db, "database/migrations/001_accounts.sql")
     end
+    if query(db, "PRAGMA user_version") == "1": script(db, "database/migrations/002_monitors.sql") end
     if env.GetBool("DEMO", false) and query(db, "SELECT count(*) FROM users") == "0":
         seedAccounts(db)
+        script(db, "database/seeds/demo.sql")
     end
     sqlite.Close(db)
 end

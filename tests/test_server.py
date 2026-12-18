@@ -5,12 +5,16 @@ from urllib.error import HTTPError
 class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from fixture import fixture
+        cls.http = fixture()
+        cls.addClassCleanup(cls.http.server_close)
+        cls.addClassCleanup(cls.http.shutdown)
         cls.tmp = tempfile.TemporaryDirectory()
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
         cls.url = f'http://127.0.0.1:{port}'
-        cls.env = dict(os.environ, PORT=str(port), DATABASE=cls.tmp.name+'/test.db')
+        cls.env = dict(os.environ,PULSE_FIXTURE_PORT=str(cls.http.server_port), PORT=str(port), DATABASE=cls.tmp.name+'/test.db')
         subprocess.run(["./build/server"],env=dict(cls.env,INIT_ONLY="1",DEMO="1"),check=True)
         cls.proc = subprocess.Popen(['./build/server'], env=cls.env)
         cls.addClassCleanup(cls.tmp.cleanup)
@@ -70,3 +74,17 @@ class Server(unittest.TestCase):
     def login(self,email='admin@example.test'):
         return self.api('auth/login',dict(email=email,password='Demo-pass-42'))[1]
 
+    def monitor(self, path='/ok'):
+        return dict(name='API',url='http://fixture.test'+path,interval=10,timeout=1,expected=200)
+
+    def test_validation(self):
+        token = self.account('owner')
+        for url in ['file:///tmp/x','http://localhost','http://127.0.0.1','http://169.254.169.254','http://[::1]','https://a.com@localhost','http://10.1.1.1','http://2130706433','http://fixture.test:8080','http://0x7f.0.0.1']:
+            self.api('monitors',dict(self.monitor(),url=url),token,400)
+        for key in ('timeout','interval','expected'):
+            self.api('monitors',dict(self.monitor(),**{key:-1}),token,400)
+        mid = self.api('monitors',self.monitor(),token,201)[0]['data']['id']
+        self.api('monitors/pause',{'id':mid},self.account('other'),404)
+        self.api('monitors/pause',{'id':mid},token)
+        self.api('monitors',dict(self.monitor(),id=mid,name='Edited'),token)
+        self.api('monitors/delete',{'id':mid},token)
