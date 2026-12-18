@@ -38,7 +38,7 @@ func handle(h: i64):
         if user == "":
             loginPage(h)
         else:
-            layout(h, user, "", "<h1>Account</h1>" + cell(user, "email"))
+            workspace(h, db, user)
         end
         ret
     end

@@ -1,4 +1,4 @@
-:root{--bg:#f4f6fb;--paper:#fff;--line:#dce1ed;--ink:#17243f;--muted:#586780;--accent:#364fce;--tint:#eef1ff;--on:#fff;--good:#107458;--bad:#ba3548;--radius:10px;color-scheme:light}
+:root{--bg:#0b1117;--paper:#121b23;--line:#303744;--ink:#f0f3f8;--muted:#a3afc1;--accent:#50e2a8;--tint:#163c34;--on:#101720;--good:#58d4a0;--bad:#ff7886;--radius:9px;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif}
 header{background:var(--paper);border-bottom:1px solid var(--line)}
 nav,main{max-width:1180px;margin:auto;padding:20px 4%}main{padding-block:34px}
@@ -20,7 +20,9 @@ button:hover,.button:hover{filter:brightness(.91)}:focus-visible{outline:3px sol
 .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--good);background:color-mix(in srgb,currentColor 9%,transparent);padding:4px 9px;border-radius:6px}
 .cancelled,.offline,.ERROR,.FATAL{color:var(--bad)}.completed,.pending,.DEBUG,.paused{color:var(--muted)}.WARN{color:#d69827}
 .empty{text-align:center;padding:32px 10px;color:var(--muted)}.metric{display:block;font-size:28px;letter-spacing:-1px}
-.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:9px}.slots button{width:100%}.slot button:hover{background:var(--accent);color:var(--on)}
 @media(max-width:680px){nav{gap:12px;font-size:13px}nav small{display:none}.brand{margin-right:auto}section{padding:15px}main{padding-block:22px}.filters>*{flex:1 1 130px}.grid{gap:0}td,th{padding:10px 6px}.row{gap:8px}}
 @supports selector(:active-view-transition){:active-view-transition{cursor:progress}}
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.bars,.strip{display:flex;align-items:end;gap:4px;height:60px;margin-block:12px 24px}.strip{height:20px;margin-top:52px}
+.bars i,.strip i{height:100%;flex:1;background:var(--good);border-radius:2px;max-width:28px}.bars .offline,.strip .offline{background:var(--bad)}
+.metric{font-variant-numeric:tabular-nums}summary{cursor:pointer;color:var(--accent)}p,h2{overflow-wrap:anywhere}.stack{display:grid;gap:14px}
