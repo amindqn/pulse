@@ -28,7 +28,7 @@ GET monitors?q=&page=0 returns current status, 30 latest checks and incidents. P
 
 ## Checks and boundaries
 
-Run `make format`, `make lint` (compile and check formatting), and `make test` (isolated temporary databases, live HTTP and shutdown). Optional UI test with Playwright for Node and Google Chrome installed: run `node tests/browser.cjs` against a running disposable seeded instance. Set URL for another port. This test changes demo data.
+Run `make format`, `make lint` (compile and check formatting), and `make test` (native Salam unit checks, isolated databases, live HTTP and shutdown). Optional UI test with Playwright for Node and Google Chrome installed: run `node tests/browser.cjs` against a running disposable seeded instance. Set URL for another port. This test changes demo data.
 
 Three Salam workers claim due rows with an atomic update. A database lock file prevents duplicate schedulers. Revision checks discard stale results. Uptime is the observed success fraction over at most 500 checks. Retain 100 incidents per monitor. The overview refreshes every 30 seconds. Settings have a separate page to avoid interrupting edits.
 

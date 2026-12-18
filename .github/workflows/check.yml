@@ -1,0 +1,21 @@
+name: Build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Salam release
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/SalamLang/Salam/releases/download/v0.7.6/salam-0.7.6-macos-arm64.tar.gz -o compiler.tar.gz
+          echo 'e262fbb2bfc0877aed53954a1fa1e8ea47fa37bad460b0a06d6ebd40bd21bb43  compiler.tar.gz' | shasum -a 256 -c -
+          mkdir compiler
+          tar -xzf compiler.tar.gz -C compiler
+          binary=$(find "$PWD/compiler" -type f -name salam -print -quit)
+          test -x "$binary"
+          dirname "$binary" >> "$GITHUB_PATH"
+      - run: salam --version && make setup seed lint test
