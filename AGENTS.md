@@ -1,0 +1,1 @@
+Use Salam 0.7.6 and SQLite. Keep authorization in backend handlers and escape all rendered data. Add tests for changed behavior. Run make lint test before committing. Never commit secrets, databases or binaries.

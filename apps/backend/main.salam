@@ -1,0 +1,21 @@
+import net.http
+import net.router
+import env
+
+func handle(h: i64):
+    if http.Path(h) == "/api/v1/health":
+        http.Json(h, "{\"data\":{\"ok\":true},\"meta\":{}}")
+        ret
+    end
+    http.SetStatus(h, 404)
+    http.Text(h, "Not found")
+end
+
+func main:
+    mut routes := router.NewRouter()
+    router.SetFallback(routes, handle)
+    mut server := http.NewServer(env.GetInt("PORT", 8102) as int)
+    http.SetHost(server, "127.0.0.1")
+    http.Use(server, routes)
+    http.Run(server)
+end
