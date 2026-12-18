@@ -25,6 +25,7 @@ end
 
 func charts(item: str): str:
     points := json.Items(json.GetRaw(item, "history"))
+    defer releaseItems(points)
     if points.Len() == 0: ret "<p class=empty>Waiting for the first check</p>" end
     mut bars := ""
     mut states := ""
@@ -57,6 +58,7 @@ end
 
 func incidentTable(item: str): str:
     items := json.Items(json.GetRaw(item, "incidents"))
+    defer releaseItems(items)
     mut rows := ""
     repeat items.Len() in i:
         incident := items.Get(i)
@@ -109,6 +111,7 @@ func workspace(h: i64, db: sqlite.Database, user: str):
         ret
     end
     items := json.Items(monitorList(h, db, uid))
+    defer releaseItems(items)
     search := http.Query(h, "q")
     mut content := "<div class=spread><h1>Monitors</h1><small>Auto-refresh · 30s</small></div><form class=filters><input aria-label=Search placeholder='Name or URL' name=q value='" +
         esc(search) + "'><button>Search</button></form>"

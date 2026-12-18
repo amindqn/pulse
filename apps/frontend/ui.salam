@@ -38,9 +38,8 @@ func document(h: i64, inner: str, refresh: bool = false):
     http.Html(
         h,
         "<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'>" +
-            live + "<title>Pulse</title><style>" + io.ReadFile(
-                "apps/frontend/style.css"
-        ) + "</style></head><body>" + inner + "</body></html>"
+            live + "<title>Pulse</title><style>" + stylesheet + "</style></head><body>" + inner +
+            "</body></html>"
     )
 end
 

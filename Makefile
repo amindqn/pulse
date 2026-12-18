@@ -13,6 +13,8 @@ lint: build
 format:
 	salam format -r apps
 test: build
+	(echo 'import testing'; sed 's/^func main()/func _entry()/' build/main.salam; cat tests/domain.salam) > build/native_test.salam
+	salam test build/native_test.salam
 	python3 -m unittest discover -s tests -v
 setup: build
 	INIT_ONLY=1 ./build/server

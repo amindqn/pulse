@@ -4,7 +4,7 @@ import net.http
 
 func monitorList(h: i64, db: sqlite.Database, uid: str): str:
     ret query(
-        db, io.ReadFile("database/monitors.sql"), uid, http.Query(h, "q"), http.Query(h, "page")
+        db, monitorSql, uid, http.Query(h, "q"), http.Query(h, "page")
     )
 end
 

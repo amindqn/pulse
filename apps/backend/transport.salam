@@ -81,3 +81,11 @@ end
 func isForm(h: i64): bool:
     ret str.StartsWith(http.Header(h, "Content-Type"), "application/x-www-form-urlencoded")
 end
+
+// json.Items allocates each JSON slice separately from the vector.
+func releaseItems(items: Vector<str>):
+    repeat items.Len() in i:
+        mem.Free(items.Get(i) as void*)
+    end
+    items.Free()
+end

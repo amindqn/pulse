@@ -21,10 +21,12 @@ end
 func identity(h: i64, db: sqlite.Database): str:
     token := http.CookieValue(h, "sid")
     if token == "": ret "" end
+    digest := crypto.Sha256Hex(token)
+    defer mem.Free(digest as void*)
     ret query(
         db,
         "SELECT json_object('id',u.id,'email',u.email,'role',u.role) FROM sessions s JOIN users u ON u.id=s.user_id WHERE token=? AND expires>unixepoch()",
-        crypto.Sha256Hex(token)
+        digest
     )
 end
 

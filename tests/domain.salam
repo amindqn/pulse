@@ -1,0 +1,12 @@
+func test_addresses():
+    testing.Assert(publicAddress("8.8.8.8"))
+    testing.AssertFalse(publicAddress("100.64.0.1"))
+    testing.AssertFalse(publicAddress("192.0.2.1"))
+    testing.AssertFalse(publicAddress("198.18.1.1"))
+    testing.AssertFalse(publicAddress("169.254.169.254"))
+    testing.AssertFalse(publicAddress("127.1"))
+end
+
+func test_resolver():
+    testing.Assert(resolve("localhost",3000) == "127.0.0.1")
+end

@@ -4,7 +4,7 @@ import io
 import os
 
 func connect(): sqlite.Database:
-    db := sqlite.Open(env.GetOr("DATABASE", "pulse.db"))
+    db := sqlite.Open(databasePath)
     if not sqlite.Ok(db) or sqlite.Exec(
         db, "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;"
     ) != 0:
@@ -55,4 +55,9 @@ func initialize():
         script(db, "database/seeds/demo.sql")
     end
     sqlite.Close(db)
+end
+
+// Empty results may be literals. Nonempty sqlite.Text values are owned copies.
+func releaseResult(value: str):
+    if value != "": mem.Free(value as void*) end
 end
