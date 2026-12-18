@@ -1,0 +1,56 @@
+import db.sqlite
+import env
+import io
+import os
+
+func connect(): sqlite.Database:
+    db := sqlite.Open(env.GetOr("DATABASE", "pulse.db"))
+    if not sqlite.Ok(db) or sqlite.Exec(
+        db, "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;"
+    ) != 0:
+        printerrln "Cannot open database"
+        os.Exit(1)
+    end
+    ret db
+end
+
+// Every statement returns at most one scalar or JSON document.
+func query(
+    db: sqlite.Database, sql: str, a: str = "", b: str = "", c: str = "", d: str = "", e: str = ""
+): str:
+    stmt := sqlite.Prepare(db, sql)
+    if not sqlite.StmtOk(stmt):
+        printerrln sqlite.Error(db)
+        ret ""
+    end
+    n := sqlite3_bind_parameter_count(stmt.handle)
+    if n >= 1: sqlite.BindText(stmt, 1, a) end
+    if n >= 2: sqlite.BindText(stmt, 2, b) end
+    if n >= 3: sqlite.BindText(stmt, 3, c) end
+    if n >= 4: sqlite.BindText(stmt, 4, d) end
+    if n >= 5: sqlite.BindText(stmt, 5, e) end
+    mut value := ""
+    if sqlite.Next(stmt): value = sqlite.Text(stmt, 0) end
+    if sqlite.Finish(stmt) != 0: ret "" end
+    ret value
+end
+
+func script(db: sqlite.Database, file: str):
+    sql := io.ReadFile(file)
+    if sql == "" or sqlite.Exec(db, sql) != 0:
+        printerrln file, sqlite.Error(db)
+        os.Exit(1)
+    end
+end
+
+func initialize():
+    db := connect()
+    sqlite.Exec(db, "PRAGMA journal_mode=WAL;")
+    if query(db, "PRAGMA user_version") == "0":
+        script(db, "database/migrations/001_accounts.sql")
+    end
+    if env.GetBool("DEMO", false) and query(db, "SELECT count(*) FROM users") == "0":
+        seedAccounts(db)
+    end
+    sqlite.Close(db)
+end

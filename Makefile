@@ -14,3 +14,7 @@ format:
 	salam format -r apps
 test: build
 	python3 -m unittest discover -s tests -v
+setup: build
+	INIT_ONLY=1 ./build/server
+seed: build
+	INIT_ONLY=1 DEMO=1 ./build/server

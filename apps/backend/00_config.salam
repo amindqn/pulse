@@ -1,0 +1,9 @@
+import atomic
+
+extern:
+    func signal(sig: int, handler: void*): void*
+    func sqlite3_bind_parameter_count(stmt: void*): int
+end
+
+mut draining := false
+mut active := atomic.NewI64(0)

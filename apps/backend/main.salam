@@ -1,21 +1,75 @@
 import net.http
 import net.router
 import env
+import atomic
+import time
 
-func handle(h: i64):
-    if http.Path(h) == "/api/v1/health":
-        http.Json(h, "{\"data\":{\"ok\":true},\"meta\":{}}")
-        ret
-    end
-    http.SetStatus(h, 404)
-    http.Text(h, "Not found")
+func stopServer(_sig: int):
+    draining = true
 end
 
-func main:
+func handle(h: i64):
+    atomic.Add(active, 1)
+    defer atomic.Add(active, -1)
+    if draining:
+        fail(h, 503, "STOPPING", "Server shutting down")
+        ret
+    end
+    http.SetHeader(h, "Cache-Control", "no-store")
+    http.SetHeader(h, "X-Content-Type-Options", "nosniff")
+    if not validRequest(h): ret end
+    path := http.Path(h)
+    method := http.Method(h)
+    if path == "/api/v1/health":
+        success(h, "{\"ok\":true}")
+        ret
+    end
+    db := connect()
+    defer sqlite.Close(db)
+    if method == "POST" and
+        (path == "/api/v1/auth/register" or path == "/api/v1/auth/login" or
+            path == "/api/v1/auth/logout"):
+        auth(h, db, path)
+        ret
+    end
+    user := identity(h, db)
+    if path == "/" and method == "GET":
+        if user == "":
+            loginPage(h)
+        else:
+            layout(h, user, "", "<h1>Account</h1>" + cell(user, "email"))
+        end
+        ret
+    end
+    if user == "":
+        fail(h, 401, "UNAUTHORIZED", "Sign in first")
+        ret
+    end
+    if path == "/api/v1/auth/me" and method == "GET":
+        success(h, user)
+        ret
+    end
+    fail(h, 404, "NOT_FOUND", "Route not found")
+end
+
+func main(): int:
+    initialize()
+    if env.Has("INIT_ONLY"): ret 0 end
     mut routes := router.NewRouter()
     router.SetFallback(routes, handle)
     mut server := http.NewServer(env.GetInt("PORT", 8102) as int)
     http.SetHost(server, "127.0.0.1")
     http.Use(server, routes)
-    http.Run(server)
+    http.EnableAccessLog(server)
+    signal(2, stopServer as void*)
+    signal(15, stopServer as void*)
+    if not http.RunBackground(server): ret 1 end
+    until not draining:
+        time.Sleep(100)
+    end
+    until atomic.Load(active) > 0:
+        time.Sleep(25)
+    end
+    time.Sleep(50)
+    ret 0
 end
