@@ -2,19 +2,53 @@
 
 Monitor public HTTP(S) endpoints, view status transitions, uptime, response-time bars and incident history. The seeded example is paused and has synthetic history.
 
-## Local use
+## Set up, seed and run Pulse
 
 Use Salam 0.7.6, SQLite 3.38+ with JSON functions, POSIX make and awk, and Python 3.10+ for black-box tests. Verified on macOS arm64. Requires /usr/bin/curl 8.7+ and a system CA store.
 
+### First run
+
+Open a terminal in the folder containing `pulse/`. If you are already in the repository root next to `Makefile`, skip the `cd` line. Check that `salam --version` reports `0.7.6` before continuing.
+
 ```sh
-make setup       # compile and migrate
-make seed        # optional, empty development database only
-make run         # or make dev · http://127.0.0.1:8102
+cd pulse
+make setup
+make seed
+make run
 ```
 
-Run from this directory. `make build` produces `build/server`. Run `./build/server` here so SQL and CSS files resolve. Stop with Ctrl+C. Export variables in the shell, e.g. `PORT=8202 DATABASE=local.db make dev`. See .env.example for defaults. No automatic dotenv loading. SECURE_COOKIE=1 requires HTTPS. The default local server binds only to loopback.
+1. **Set up** with `make setup`. It builds `build/server`, creates `pulse.db` if needed and applies pending SQLite migrations. No separate database server is required.
+2. **Seed** with `make seed` for a local demo. Skip this step to start without sample data. Seeding only runs when the database has no users. It does not reset existing accounts or passwords.
+3. **Run** with `make run` (also available as `make dev`). Leave the terminal open. One process serves both the web interface and the API.
 
-On a fresh demo database sign in as **admin@example.test** or **demo@example.test** with **Demo-pass-42**. Never seed a shared deployment. If users already exist, use a separate DATABASE for the demo.
+Open [Pulse](http://127.0.0.1:8102/). To check the server, visit [the health endpoint](http://127.0.0.1:8102/api/v1/health) and look for `"ok":true`.
+
+### Demo sign-in
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Administrator | `admin@example.test` | `Demo-pass-42` |
+| Customer | `demo@example.test` | `Demo-pass-42` |
+
+Each account starts with a paused **Example website** monitor and 24 sample checks. Select **Resume** to start live checks against example.com.
+
+### Stop and restart
+
+Press **Ctrl+C** in the server terminal. To restart with your saved data, run `make run` from the repository root. You can run all three projects together in separate terminals.
+
+To build without starting the server, run `make build`. Run `./build/server` from the repository root so the SQL and CSS files resolve.
+
+### Optional separate demo database
+
+If your database already contains users, choose a fresh filename for a separate demo. Run these commands from the repository root. The alternate port lets both instances run at once.
+
+```sh
+DATABASE=pulse-demo.db make setup
+DATABASE=pulse-demo.db make seed
+DATABASE=pulse-demo.db PORT=8202 make run
+```
+
+Open [the separate demo](http://127.0.0.1:8202/). The overrides apply only to those commands. See [.env.example](.env.example) for defaults. Set variables in the shell because the app does not load dotenv files. The server binds to loopback. `SECURE_COOKIE=1` requires HTTPS. Never seed a shared deployment.
 
 ## Architecture
 
