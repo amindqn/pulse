@@ -63,12 +63,15 @@ class Server(unittest.TestCase):
 
     def test_auth(self):
         token = self.account('member')
-        self.assertIn('sid=',token)
+        self.assertTrue(token.startswith('pulse_sid='))
+        self.api('auth/me',cookie='sid='+token.split('=',1)[1],status=401)
+        self.api('auth/me',cookie='sid=unrelated; '+token)
         self.api('auth/me',status=401)
         self.api('auth/login',dict(email='member@example.test',password='bad-password'),status=401)
         self.assertEqual(self.api('auth/me',cookie=token)[0]['data']['role'],'customer')
         self.api('auth/logout',{},token,headers={'Origin':'https://other.invalid'},status=403)
-        self.api('auth/logout',{},token)
+        _, cleared = self.api('auth/logout',{},token)
+        self.assertEqual(cleared, 'pulse_sid=')
         self.api('auth/me',cookie=token,status=401)
 
     def login(self,email='admin@example.test'):

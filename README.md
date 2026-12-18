@@ -22,7 +22,7 @@ Salam renders HTML on the server and handles same-origin forms and JSON in one e
 
 ## API
 
-Prefix paths with `/api/v1/`. GET health is public. POST auth/register or auth/login with JSON email and password (10–72 bytes). Keep the sid cookie for GET auth/me and POST auth/logout (send {}). Responses contain data/meta or error.code, message and details. Page numbers start at zero. Browser forms require a matching local Origin. JSON requests are capped at 64 KiB.
+Prefix paths with `/api/v1/`. GET health is public. POST auth/register or auth/login with JSON email and password (10–72 bytes). Keep the pulse_sid cookie for GET auth/me and POST auth/logout (send {}). Responses contain data/meta or error.code, message and details. Page numbers start at zero. Browser forms require a matching local Origin. JSON requests are capped at 64 KiB.
 
 GET monitors?q=&page=0 returns current status, 30 latest checks and incidents. POST monitors with name, url, interval (10–86400 seconds), timeout (1–30 seconds, at most interval), expected (100–599) and optional id to edit. POST monitors/pause, monitors/resume or monitors/delete with id. Maximum 50 monitors per owner.
 

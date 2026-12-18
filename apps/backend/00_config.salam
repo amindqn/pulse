@@ -5,6 +5,8 @@ extern:
     func sqlite3_bind_parameter_count(stmt: void*): int
 end
 
+const SESSION_COOKIE := "pulse_sid"
+
 mut draining := false
 mut active := atomic.NewI64(0)
 

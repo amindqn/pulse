@@ -19,7 +19,7 @@ func seedAccounts(db: sqlite.Database):
 end
 
 func identity(h: i64, db: sqlite.Database): str:
-    token := http.CookieValue(h, "sid")
+    token := http.CookieValue(h, SESSION_COOKIE)
     if token == "": ret "" end
     digest := crypto.Sha256Hex(token)
     defer mem.Free(digest as void*)
@@ -37,9 +37,13 @@ func auth(h: i64, db: sqlite.Database, path: str):
     end
     if path == "/api/v1/auth/logout":
         query(
-            db, "DELETE FROM sessions WHERE token=?", crypto.Sha256Hex(http.CookieValue(h, "sid"))
+            db,
+            "DELETE FROM sessions WHERE token=?",
+            crypto.Sha256Hex(http.CookieValue(h, SESSION_COOKIE))
         )
-        http.SetHeader(h, "Set-Cookie", "sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict")
+        http.SetHeader(
+            h, "Set-Cookie", SESSION_COOKIE + "=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"
+        )
         success(h, "{}")
         ret
     end
@@ -79,7 +83,8 @@ func auth(h: i64, db: sqlite.Database, path: str):
         fail(h, 500, "SESSION", "Session creation failed")
         ret
     end
-    mut cookie := "sid=" + token + "; Path=/; Max-Age=86400; HttpOnly; SameSite=Strict"
+    mut cookie := SESSION_COOKIE + "=" + token +
+        "; Path=/; Max-Age=86400; HttpOnly; SameSite=Strict"
     if env.GetBool("SECURE_COOKIE", false): cookie += "; Secure" end
     http.SetHeader(h, "Set-Cookie", cookie)
     success(h, "{\"authenticated\":true}", status)
