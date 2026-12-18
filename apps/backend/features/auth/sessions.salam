@@ -1,0 +1,53 @@
+import crypto
+import db.sqlite
+import env
+import mem
+import net.http
+
+include "../../http/response.salam"
+include "../../infrastructure/storage.salam"
+
+const SESSION_COOKIE := "pulse_sid"
+
+pub func identity(h: i64, db: sqlite.Database): str:
+    token := http.CookieValue(h, SESSION_COOKIE)
+    if token == "": ret "" end
+    digest := crypto.Sha256Hex(token)
+    defer mem.Free(digest as void*)
+    ret storage.query(
+        db,
+        "SELECT json_object('id',u.id,'email',u.email,'role',u.role) FROM sessions s JOIN users u ON u.id=s.user_id WHERE token=? AND expires>unixepoch()",
+        digest
+    )
+end
+
+pub func openSession(h: i64, db: sqlite.Database, email: str, status: int):
+    token := crypto.RandomHex(32)
+    storage.query(db, "DELETE FROM sessions WHERE expires<=unixepoch()")
+    if token.Len() < 32 or storage.query(
+        db,
+        "INSERT INTO sessions SELECT ?,id,unixepoch()+86400 FROM users WHERE email=? RETURNING user_id",
+        crypto.Sha256Hex(token),
+        email
+    ) == "":
+        response.fail(h, 500, "SESSION", "Session creation failed")
+        ret
+    end
+    mut cookie := SESSION_COOKIE + "=" + token +
+        "; Path=/; Max-Age=86400; HttpOnly; SameSite=Strict"
+    if env.GetBool("SECURE_COOKIE", false): cookie += "; Secure" end
+    http.SetHeader(h, "Set-Cookie", cookie)
+    response.success(h, "{\"authenticated\":true}", status)
+end
+
+pub func logout(h: i64, db: sqlite.Database):
+    storage.query(
+        db,
+        "DELETE FROM sessions WHERE token=?",
+        crypto.Sha256Hex(http.CookieValue(h, SESSION_COOKIE))
+    )
+    http.SetHeader(
+        h, "Set-Cookie", SESSION_COOKIE + "=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"
+    )
+    response.success(h, "{}")
+end

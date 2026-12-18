@@ -1,0 +1,9 @@
+import mem
+
+// json.Items allocates each JSON slice separately from the vector.
+pub func releaseItems(items: Vector<str>):
+    repeat items.Len() in i:
+        mem.Free(items.Get(i) as void*)
+    end
+    items.Free()
+end

@@ -1,0 +1,14 @@
+import encoding.json
+import net.http
+import str
+
+pub func field(h: i64, key: str): str:
+    if str.StartsWith(http.Header(h, "Content-Type"), "application/json"):
+        ret json.Get(http.Body(h), key)
+    end
+    ret http.Form(h, key)
+end
+
+pub func isForm(h: i64): bool:
+    ret str.StartsWith(http.Header(h, "Content-Type"), "application/x-www-form-urlencoded")
+end

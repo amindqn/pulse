@@ -1,0 +1,72 @@
+import db.sqlite
+import encoding.json
+
+include "../monitoring/destination.salam"
+include "../../http/request.salam"
+include "../../http/response.salam"
+include "../../infrastructure/storage.salam"
+
+pub func saveMonitor(h: i64, db: sqlite.Database, uid: str):
+    target := request.field(h, "url")
+    host := destination.hostname(db, target)
+    if host == "":
+        response.fail(h, 400, "UNSAFE_URL", "Use a public HTTP(S) destination on its default port")
+        ret
+    end
+    id := request.field(h, "id")
+    settings := "{" + json.Member(
+        "interval", request.field(h, "interval")
+    ) + "," + json.Member("timeout", request.field(h, "timeout")) + "," + json.Member(
+        "expected", request.field(h, "expected")
+    ) + "}"
+    mut result := ""
+    mut status := 200
+    if id == "":
+        result = storage.query(
+            db,
+            "INSERT INTO monitors(owner,name,url,interval,timeout,expected) SELECT ?1,?2,?3,?4->>'interval',?4->>'timeout',?4->>'expected' WHERE (SELECT count(*) FROM monitors WHERE owner=?1)<50 RETURNING json_object('id',id)",
+            uid,
+            request.field(h, "name"),
+            target,
+            settings
+        )
+        status = 201
+    else:
+        result = storage.query(
+            db,
+            "UPDATE monitors SET name=?2,url=?3,interval=?4->>'interval',timeout=?4->>'timeout',expected=?4->>'expected',due=0,revision=revision+1 WHERE owner=?1 AND id=?5 RETURNING '{}'",
+            uid,
+            request.field(h, "name"),
+            target,
+            settings,
+            id
+        )
+    end
+    if result == "":
+        response.fail(h, 400, "VALIDATION_ERROR", "Check monitor settings or the 50 monitor limit")
+        ret
+    end
+    response.success(h, result, status)
+end
+
+pub func changeMonitor(h: i64, db: sqlite.Database, uid: str, path: str):
+    id := request.field(h, "id")
+    mut result := ""
+    if path == "/api/v1/monitors/delete":
+        result = storage.query(
+            db, "DELETE FROM monitors WHERE owner=? AND id=? RETURNING '{}'", uid, id
+        )
+    else path == "/api/v1/monitors/pause" or path == "/api/v1/monitors/resume":
+        mut paused := "0"
+        if path == "/api/v1/monitors/pause": paused = "1" end
+        result = storage.query(
+            db,
+            "UPDATE monitors SET paused=?,due=0,revision=revision+1 WHERE owner=? AND id=? RETURNING '{}'",
+            paused,
+            uid,
+            id
+        )
+    end
+    if result != "": response.success(h, result) ret end
+    response.fail(h, 404, "NOT_FOUND", "Monitor not found")
+end

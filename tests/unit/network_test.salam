@@ -1,0 +1,17 @@
+import testing
+
+include "../../apps/backend/features/monitoring/destination.salam"
+include "../../apps/backend/features/monitoring/probes.salam"
+
+func test_addresses():
+    testing.Assert(destination.publicAddress("8.8.8.8"))
+    testing.AssertFalse(destination.publicAddress("100.64.0.1"))
+    testing.AssertFalse(destination.publicAddress("192.0.2.1"))
+    testing.AssertFalse(destination.publicAddress("198.18.1.1"))
+    testing.AssertFalse(destination.publicAddress("169.254.169.254"))
+    testing.AssertFalse(destination.publicAddress("127.1"))
+end
+
+func test_resolver():
+    testing.Assert(probes.resolve("localhost", 3000) == "127.0.0.1")
+end

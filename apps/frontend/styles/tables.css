@@ -1,0 +1,54 @@
+.scroll {
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  margin-bottom: 14px;
+}
+
+td, th {
+  text-align: left;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--good);
+  background: color-mix(in srgb,currentColor 9%,transparent);
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+
+.cancelled, .offline, .ERROR, .FATAL {
+  color: var(--bad);
+}
+
+.completed, .pending, .DEBUG, .paused {
+  color: var(--muted);
+}
+
+.WARN {
+  color: #d69827;
+}
+
+.empty {
+  text-align: center;
+  padding: 32px 10px;
+  color: var(--muted);
+}
+
+.metric {
+  display: block;
+  font-size: 28px;
+  letter-spacing: -1px;
+}

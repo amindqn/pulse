@@ -1,0 +1,45 @@
+import crypto
+import db.sqlite
+import env
+import io
+import os
+
+include "storage.salam"
+
+func script(db: sqlite.Database, file: str):
+    sql := io.ReadFile(file)
+    if sql == "" or sqlite.Exec(db, sql) != 0:
+        printerrln file, sqlite.Error(db)
+        os.Exit(1)
+    end
+end
+
+func seedAccounts(db: sqlite.Database):
+    if storage.query(db, "SELECT count(*) FROM users") == "0":
+        hash := crypto.BcryptHash("Demo-pass-42", 10)
+        if hash == "": os.Exit(1) end
+        storage.query(
+            db,
+            "INSERT INTO users(email,password,role) VALUES('admin@example.test',?1,'admin'),('demo@example.test',?1,'customer')",
+            hash
+        )
+    end
+end
+
+func migrate(db: sqlite.Database):
+    if storage.query(db, "PRAGMA user_version") == "0":
+        script(db, "database/migrations/001_accounts.sql")
+    end
+    if storage.query(db, "PRAGMA user_version") == "1": script(db, "database/migrations/002_monitors.sql") end
+end
+
+pub func initialize():
+    db := storage.connect()
+    sqlite.Exec(db, "PRAGMA journal_mode=WAL;")
+    migrate(db)
+    if env.GetBool("DEMO", false) and storage.query(db, "SELECT count(*) FROM users") == "0":
+        seedAccounts(db)
+        script(db, "database/seeds/demo.sql")
+    end
+    sqlite.Close(db)
+end

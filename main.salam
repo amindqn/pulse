@@ -1,0 +1,39 @@
+import env
+import net.dns
+import net.http
+import net.router
+import os.lockfile
+
+include "apps/backend/core/lifecycle.salam"
+include "apps/backend/features/monitoring/workers.salam"
+include "apps/backend/http/dispatch.salam"
+include "apps/backend/infrastructure/migrations.salam"
+include "apps/backend/infrastructure/storage.salam"
+
+extern:
+    func signal(sig: int, handler: void*): void*
+end
+
+func main(): int:
+    if env.Has("LOOKUP_HOST"):
+        println dns.Lookup(env.Get("LOOKUP_HOST"))
+        ret 0
+    end
+    migrations.initialize()
+    if env.Has("INIT_ONLY"): ret 0 end
+    mut lock := lockfile.Acquire(storage.databasePath + ".lock")
+    if not lock.acquired: ret 1 end
+    defer lockfile.Release(lock)
+    mut routes := router.NewRouter()
+    router.SetFallback(routes, dispatch.handle)
+    mut server := http.NewServer(env.GetInt("PORT", 8102) as int)
+    http.SetHost(server, "127.0.0.1")
+    http.Use(server, routes)
+    http.EnableAccessLog(server)
+    signal(2, lifecycle.stopServer as void*)
+    signal(15, lifecycle.stopServer as void*)
+    if not http.RunBackground(server): ret 1 end
+    workers.scheduler()
+    lifecycle.waitForRequests()
+    ret 0
+end

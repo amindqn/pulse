@@ -1,9 +1,15 @@
 import db.sqlite
 import env
-import io
+import mem
 import os
 
-func connect(): sqlite.Database:
+extern:
+    func sqlite3_bind_parameter_count(stmt: void*): int
+end
+
+pub mut databasePath := env.GetOr("DATABASE", "pulse.db")
+
+pub func connect(): sqlite.Database:
     db := sqlite.Open(databasePath)
     if not sqlite.Ok(db) or sqlite.Exec(
         db, "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;"
@@ -15,7 +21,7 @@ func connect(): sqlite.Database:
 end
 
 // Every statement returns at most one scalar or JSON document.
-func query(
+pub func query(
     db: sqlite.Database, sql: str, a: str = "", b: str = "", c: str = "", d: str = "", e: str = ""
 ): str:
     stmt := sqlite.Prepare(db, sql)
@@ -35,29 +41,7 @@ func query(
     ret value
 end
 
-func script(db: sqlite.Database, file: str):
-    sql := io.ReadFile(file)
-    if sql == "" or sqlite.Exec(db, sql) != 0:
-        printerrln file, sqlite.Error(db)
-        os.Exit(1)
-    end
-end
-
-func initialize():
-    db := connect()
-    sqlite.Exec(db, "PRAGMA journal_mode=WAL;")
-    if query(db, "PRAGMA user_version") == "0":
-        script(db, "database/migrations/001_accounts.sql")
-    end
-    if query(db, "PRAGMA user_version") == "1": script(db, "database/migrations/002_monitors.sql") end
-    if env.GetBool("DEMO", false) and query(db, "SELECT count(*) FROM users") == "0":
-        seedAccounts(db)
-        script(db, "database/seeds/demo.sql")
-    end
-    sqlite.Close(db)
-end
-
 // Empty results may be literals. Nonempty sqlite.Text values are owned copies.
-func releaseResult(value: str):
+pub func releaseResult(value: str):
     if value != "": mem.Free(value as void*) end
 end

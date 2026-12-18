@@ -1,0 +1,36 @@
+import encoding.json
+import net.http
+
+include "request.salam"
+include "../../frontend/components/controls.salam"
+include "../../frontend/components/shell.salam"
+
+pub func fail(h: i64, status: int, code: str, message: str):
+    http.SetStatus(h, status)
+    if request.isForm(h):
+        shell.document(
+            h,
+            "<main class=auth><section role=alert><h1>Unable to save</h1><p>" +
+                controls.esc(message) + "</p><a href='/'>Return to dashboard</a></section></main>"
+        )
+        ret
+    end
+    http.Json(
+        h,
+        "{\"error\":{\"code\":" + json.Str(code) + ",\"message\":" + json.Str(message) +
+            ",\"details\":[]}}"
+    )
+end
+
+pub func success(h: i64, data: str, status: int = 200):
+    if data == "":
+        fail(h, 500, "DATABASE", "Unable to complete request")
+        ret
+    end
+    if request.isForm(h):
+        http.Redirect(h, "/?saved=1")
+        ret
+    end
+    http.SetStatus(h, status)
+    http.Json(h, "{\"data\":" + data + ",\"meta\":{}}")
+end

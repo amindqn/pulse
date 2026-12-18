@@ -1,0 +1,19 @@
+import net.http
+import str
+
+include "controls.salam"
+
+func pageNumber(h: i64): int:
+    n := str.ToInt(http.Query(h, "page"))
+    if n < 0 or n > 100000: ret 0 end
+    ret n
+end
+
+pub func pager(h: i64, fields: str, count: int): str:
+    n := pageNumber(h)
+    mut buttons := ""
+    if n > 0: buttons += "<button name=page value='" + controls.number(n - 1) + "'>Previous</button>" end
+    if count == 20: buttons += "<button name=page value='" + controls.number(n + 1) + "'>Next</button>" end
+    ret "<form class=row>" + fields + buttons + "<small>Page " + controls.number(n + 1) +
+        "</small></form>"
+end

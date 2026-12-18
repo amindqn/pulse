@@ -1,0 +1,28 @@
+import encoding.html
+import encoding.json
+import str
+
+pub func esc(value: str): str: ret html.Escape(value) end
+
+pub func cell(row: str, key: str): str: ret esc(json.Get(row, key)) end
+
+pub func number(n: int): str: ret str.FromInt(n as i64) end
+
+pub func control(label: str, key: str, kind: str, value: str = "", attrs: str = ""): str: ret "<label>" + label + "<input required type='" + kind + "' name='" + key + "' value='" + esc(value) + "' " + attrs + "></label>"
+end
+
+pub func hidden(key: str, value: str): str:
+    ret "<input type=hidden name='" + key + "' value='" + esc(value) + "'>"
+end
+
+pub func form(path: str, fields: str, label: str, style: str = ""): str:
+    ret "<form method=post action='/api/v1/" + path + "'>" + fields + "<button class='" + style +
+        "'>" + label + "</button></form>"
+end
+
+pub func confirm(id: str, title: str, content: str): str:
+    ret "<button class='quiet' popovertarget='" + id + "'>" + title +
+        "</button><section role='dialog' aria-label='" + title + "' popover id='" + id + "'><h2>" +
+        title + "?</h2><div class=row>" + content + "<button class='quiet' popovertarget='" + id +
+        "'>Go back</button></div></section>"
+end

@@ -1,0 +1,45 @@
+import db.sqlite
+import encoding.json
+import env
+import net.http
+import str
+
+include "response.salam"
+include "../infrastructure/storage.salam"
+
+pub func allowed(db: sqlite.Database, bucket: str, maximum: int): bool:
+    storage.query(db, "DELETE FROM limits WHERE until_at<=unixepoch()")
+    count := storage.query(
+        db,
+        "INSERT INTO limits VALUES(?,1,unixepoch()+60) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits",
+        bucket
+    )
+    ret count != "" and str.ToInt(count) <= maximum
+end
+
+pub func validRequest(h: i64): bool:
+    if http.BodyLen(h) > 65536 or http.BodyLen(h) != str.ByteLen(http.Body(h)):
+        response.fail(h, 413, "BODY_LIMIT", "Invalid or oversized request")
+        ret false
+    end
+    if http.Method(h) == "GET": ret true end
+    origin := http.Header(h, "Origin")
+    port := env.GetOr("PORT", "8102")
+    if (origin != "" and origin != "http://127.0.0.1:" + port and origin != "http://localhost:" +
+        port) or
+            http.Header(
+                h, "Sec-Fetch-Site"
+        ) == "cross-site":
+        response.fail(h, 403, "ORIGIN", "Foreign origin")
+        ret false
+    end
+    kind := http.Header(h, "Content-Type")
+    if str.StartsWith(
+        kind, "application/json"
+    ) and json.Valid(http.Body(h)) and not str.Contains(http.Body(h), "\\u0000"): ret true end
+    if str.StartsWith(
+        kind, "application/x-www-form-urlencoded"
+    ) and origin != "" and not str.Contains(http.Body(h), "%00"): ret true end
+    response.fail(h, 400, "VALIDATION_ERROR", "Invalid request body")
+    ret false
+end

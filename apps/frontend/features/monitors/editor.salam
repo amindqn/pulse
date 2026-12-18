@@ -1,0 +1,28 @@
+import encoding.json
+
+include "../../components/controls.salam"
+
+pub func editor(item: str): str:
+    fields := controls.hidden("id", controls.cell(item, "id")) + controls.control(
+        "Name", "name", "text", json.Get(item, "name"), "maxlength=70"
+    ) + controls.control(
+        "Public HTTP or HTTPS URL", "url", "url", json.Get(item, "url")
+    )
+    timing := controls.control(
+        "Interval · seconds",
+        "interval",
+        "number",
+        controls.cell(item, "interval"),
+        "min=10 max=86400"
+    ) + controls.control(
+        "Timeout · seconds", "timeout", "number", controls.cell(item, "timeout"), "min=1 max=30"
+    ) + controls.control(
+        "Expected status", "expected", "number", controls.cell(item, "expected"), "min=100 max=599"
+    )
+    ret "<section><h1>Monitor settings</h1><p>Use a public hostname or IPv4 address. Redirects are never followed.</p>" +
+        controls.form(
+            "monitors",
+            "<div class=stack>" + fields + "<div class=filters>" + timing + "</div></div>",
+            "Save monitor"
+        ) + "</section>"
+end

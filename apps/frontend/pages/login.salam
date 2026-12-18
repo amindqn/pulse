@@ -1,0 +1,26 @@
+import net.http
+
+include "../components/controls.salam"
+include "../components/shell.salam"
+
+pub func loginPage(h: i64):
+    mut action := "login"
+    mut title := "Sign in"
+    mut link := "<a href='/?register=1'>Create an account →</a>"
+    if http.Query(h, "register") == "1":
+        action = "register"
+        title = "Create account"
+        link = "<a href='/'>Back to sign in</a>"
+    end
+    fields := controls.control(
+        "Email address", "email", "email", "", "autocomplete=email"
+    ) + controls.control(
+        "Password · 10–72 bytes", "password", "password", "", "minlength=10 maxlength=72"
+    )
+    shell.document(
+        h,
+        "<main class=auth>" + shell.brand() + "<section><h1>" + title + "</h1>" + controls.form(
+            "auth/" + action, fields, title
+        ) + link + "</section></main>"
+    )
+end

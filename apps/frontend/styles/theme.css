@@ -1,0 +1,14 @@
+:root {
+  --bg: #0b1117;
+  --paper: #121b23;
+  --line: #303744;
+  --ink: #f0f3f8;
+  --muted: #a3afc1;
+  --accent: #50e2a8;
+  --tint: #163c34;
+  --on: #101720;
+  --good: #58d4a0;
+  --bad: #ff7886;
+  --radius: 9px;
+  color-scheme: dark;
+}

@@ -1,0 +1,53 @@
+@media(max-width:680px) {
+  nav {
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  nav small {
+    display: none;
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+
+  section {
+    padding: 15px;
+  }
+
+  main {
+    padding-block: 22px;
+  }
+
+  .filters>* {
+    flex: 1 1 130px;
+  }
+
+  .grid {
+    gap: 0;
+  }
+
+  td, th {
+    padding: 10px 6px;
+  }
+
+  .row {
+    gap: 8px;
+  }
+
+}
+
+@supports selector(:active-view-transition) {
+  :active-view-transition {
+    cursor: progress;
+  }
+
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+}

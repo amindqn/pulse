@@ -1,23 +1,30 @@
-SOURCES = $(wildcard apps/backend/*.salam apps/frontend/*.salam)
-.PHONY: build dev run lint format test setup seed
+SOURCES := main.salam $(shell find apps packages -name '*.salam')
+.PHONY: build run dev lint format test setup seed
+
 build: build/server
+
 build/server: $(SOURCES) salam.toml Makefile
 	mkdir -p build
-	awk '/^import / && !seen[$$0]++' $(SOURCES) > build/main.salam
-	awk '!/^import /' $(SOURCES) >> build/main.salam
-	salam build build/main.salam -o $@
+	salam build main.salam -o $@.new
+	mv -f $@.new $@
+
 run: dev
 dev: build
 	./build/server
-lint: build
-	salam format --check -r apps
+
+lint:
+	salam check main.salam
+	salam format --check -r main.salam apps packages tests/unit
+
 format:
-	salam format -r apps
+	salam format -r main.salam apps packages tests/unit
+
 test: build
-	(echo 'import testing'; sed 's/^func main()/func _entry()/' build/main.salam; cat tests/domain.salam) > build/native_test.salam
-	salam test build/native_test.salam
-	python3 -m unittest discover -s tests -v
+	salam test tests/unit
+	python3 -m unittest discover -s tests/integration -v
+
 setup: build
 	INIT_ONLY=1 ./build/server
+
 seed: build
 	INIT_ONLY=1 DEMO=1 ./build/server

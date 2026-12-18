@@ -1,8 +1,10 @@
-import str
 import db.sqlite
 import env
+import str
 
-func publicAddress(ip: str): bool:
+include "../../infrastructure/storage.salam"
+
+pub func publicAddress(ip: str): bool:
     parts := str.Split(ip, ".")
     defer parts.Free()
     if parts.Len() != 4: ret false end
@@ -25,8 +27,8 @@ func publicAddress(ip: str): bool:
     ret ip != "168.63.129.16"
 end
 
-func hostname(db: sqlite.Database, target: str): str:
-    if target.Len() > 2048 or query(
+pub func hostname(db: sqlite.Database, target: str): str:
+    if target.Len() > 2048 or storage.query(
         db, "SELECT ?1 NOT GLOB '*[^!-~]*' AND instr(?1,char(92))=0 AND instr(?1,'#')=0", target
     ) != "1": ret "" end
     mut skip := 7
@@ -42,7 +44,7 @@ func hostname(db: sqlite.Database, target: str): str:
     host := parts.Get(0)
     if host == "fixture.test" and env.Has("PULSE_FIXTURE_PORT") and skip == 7: ret host end
     if publicAddress(host): ret host end
-    if query(
+    if storage.query(
         db,
         "SELECT length(?1) BETWEEN 4 AND 253 AND ?1 NOT GLOB '*[^a-zA-Z0-9.-]*' AND ?1 GLOB '[a-zA-Z0-9]*.[a-zA-Z]*' AND ?1 NOT GLOB '*..*' AND ?1 NOT GLOB '*.' AND lower(?1) NOT GLOB '*.local' AND lower(?1) NOT GLOB '*.localhost' AND lower(?1) NOT GLOB '*.internal' AND lower(?1) NOT GLOB '*.test'",
         host

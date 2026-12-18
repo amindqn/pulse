@@ -1,0 +1,55 @@
+import encoding.json
+
+include "../../components/controls.salam"
+include "../../../../packages/shared/collections.salam"
+
+pub func charts(item: str): str:
+    points := json.Items(json.GetRaw(item, "history"))
+    defer collections.releaseItems(points)
+    if points.Len() == 0: ret "<p class=empty>Waiting for the first check</p>" end
+    mut bars := ""
+    mut states := ""
+    mut peak := 1
+    repeat points.Len() in i:
+        ms := json.GetInt(points.Get(i), "ms")
+        if ms > peak: peak = ms end
+    end
+    repeat points.Len() in i:
+        point := points.Get(points.Len() - 1 - i)
+        mut tone := "online"
+        if json.Get(point, "online") == "0": tone = "offline" end
+        label := controls.cell(point, "ms") + " ms · HTTP " + controls.cell(
+            point, "code"
+        ) + " · Unix " + controls.cell(point, "at")
+        height := 4 + json.GetInt(point, "ms")*96 / peak
+        bars += "<i class='" + tone + "' style='height:" + controls.number(height) + "%' title='" +
+            label + "'></i>"
+        states += "<i class='" + tone + "' title='" + label + "'></i>"
+    end
+    latest := points.Get(0)
+    ret "<div class=grid><div><small>Uptime · last 500 checks</small><strong class=metric>" +
+        controls.cell(
+            item, "uptime"
+        ) + "%</strong><div class=strip>" + states + "</div></div><div><small>Response · HTTP " +
+        controls.cell(
+            latest, "code"
+        ) + "</small><strong class=metric>" + controls.cell(
+            latest, "ms"
+        ) + " ms</strong><div class=bars>" + bars + "</div></div></div>"
+end
+
+pub func incidentTable(item: str): str:
+    items := json.Items(json.GetRaw(item, "incidents"))
+    defer collections.releaseItems(items)
+    mut rows := ""
+    repeat items.Len() in i:
+        incident := items.Get(i)
+        rows += "<tr><td>" + controls.cell(
+            incident, "start"
+        ) + "</td><td>" + controls.cell(incident, "end") + "</td></tr>"
+    end
+    if rows == "": ret "<small>No incidents recorded</small>" end
+    ret "<details><summary>Incidents · " + controls.number(items.Len()) +
+        "</summary><div class=scroll><table><tr><th>Started UTC</th><th>Recovered UTC</th></tr>" +
+        rows + "</table></div></details>"
+end

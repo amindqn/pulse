@@ -1,0 +1,62 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font: 15px/1.5 system-ui,sans-serif;
+}
+
+header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+nav, main {
+  max-width: 1180px;
+  margin: auto;
+  padding: 20px 4%;
+}
+
+main {
+  padding-block: 34px;
+}
+
+nav, .row, .spread, .filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+nav {
+  gap: 22px;
+  min-height: 76px;
+}
+
+nav small {
+  margin-left: auto;
+}
+
+.spread {
+  justify-content: space-between;
+}
+
+.filters {
+  align-items: end;
+  margin-block: 16px;
+}
+
+.brand {
+  font-size: 21px;
+  letter-spacing: -.7px;
+  margin-right: 16px;
+}
+
+.brand span {
+  color: var(--accent);
+  font-size: 26px;
+  vertical-align: -1px;
+}

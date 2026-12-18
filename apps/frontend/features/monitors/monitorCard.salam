@@ -1,0 +1,23 @@
+include "../../components/controls.salam"
+include "metrics.salam"
+
+pub func card(item: str): str:
+    id := controls.cell(item, "id")
+    state := controls.cell(item, "status")
+    mut action := controls.form("monitors/pause", controls.hidden("id", id), "Pause", "quiet")
+    if state == "paused": action = controls.form("monitors/resume", controls.hidden("id", id), "Resume", "quiet") end
+    title := "<div class=spread><h2>" + controls.cell(
+        item, "name"
+    ) + "</h2><span class='tag " + state + "'>● " + state + "</span></div><p>" +
+        controls.cell(item, "url") + " · every " + controls.cell(
+            item, "interval"
+        ) + "s</p>"
+    actions := "<div class=row>" + action + "<a class='button quiet' href='/?edit=" + id +
+        "'>Edit</a>" + controls.confirm(
+            "remove" + id,
+            "Delete",
+            controls.form("monitors/delete", controls.hidden("id", id), "Delete monitor", "danger")
+        ) + "</div>"
+    ret "<section>" + title + metrics.charts(item) + "<div class=spread>" +
+        metrics.incidentTable(item) + actions + "</div></section>"
+end

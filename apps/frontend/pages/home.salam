@@ -1,0 +1,38 @@
+import db.sqlite
+import encoding.json
+import net.http
+
+include "../../backend/features/monitors/queries.salam"
+include "../components/controls.salam"
+include "../components/pagination.salam"
+include "../components/shell.salam"
+include "../features/monitors/editor.salam"
+include "../features/monitors/monitorCard.salam"
+include "../../../packages/shared/collections.salam"
+
+pub func workspace(h: i64, db: sqlite.Database, user: str):
+    nav := "<a href='/'>Overview</a><a href='/?edit=new'>+ Add monitor</a>"
+    edit := http.Query(h, "edit")
+    uid := json.Get(user, "id")
+    if edit != "":
+        mut item := `{"interval":60,"timeout":5,"expected":200}`
+        if edit != "new":
+            item = queries.monitorById(db, uid, edit)
+        end
+        shell.layout(h, user, nav, editor.editor(item))
+        ret
+    end
+    items := json.Items(queries.monitorList(h, db, uid))
+    defer collections.releaseItems(items)
+    search := http.Query(h, "q")
+    mut content := "<div class=spread><h1>Monitors</h1><small>Auto-refresh · 30s</small></div><form class=filters><input aria-label=Search placeholder='Name or URL' name=q value='" +
+        controls.esc(search) + "'><button>Search</button></form>"
+    repeat items.Len() in i:
+        content += monitorCard.card(items.Get(i))
+    end
+    if items.Len() == 0: content += "<section class=empty>No monitors found. <a href='/?edit=new'>Create a monitor</a></section>" end
+    shell.layout(
+        h, user, nav, content + pagination.pager(h, controls.hidden("q", search), items.Len()),
+        true
+    )
+end

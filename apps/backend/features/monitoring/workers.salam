@@ -1,10 +1,15 @@
-import thread
 import db.sqlite
-import time
 import encoding.json
+import str
+import thread
+import time
+
+include "../../core/lifecycle.salam"
+include "probes.salam"
+include "../../infrastructure/storage.salam"
 
 func checkNext(db: sqlite.Database):
-    job := query(
+    job := storage.query(
         db,
         "UPDATE monitors SET busy=1 WHERE id=(SELECT id FROM monitors WHERE paused=0 AND busy=0 AND due<=unixepoch() ORDER BY due,id LIMIT 1) RETURNING json_object('id',id,'url',url,'timeout',timeout,'revision',revision)"
     )
@@ -12,13 +17,13 @@ func checkNext(db: sqlite.Database):
     id := json.Get(job, "id")
     revision := json.Get(job, "revision")
     begin := time.NowMillis()
-    code := probe(db, json.Get(job, "url"), json.GetInt(job, "timeout")*1000)
+    code := probes.probe(db, json.Get(job, "url"), json.GetInt(job, "timeout")*1000)
     elapsed := str.FromInt(time.NowMillis() - begin)
     until sqlite.Exec(db, "BEGIN IMMEDIATE") != 0:
-        if draining: ret end
+        if lifecycle.stopping(): ret end
         time.Sleep(100)
     end
-    query(
+    storage.query(
         db,
         "INSERT INTO checks(monitor,ms,code,online) SELECT id,?3,?4,expected=?4 FROM monitors WHERE id=?1 AND revision=?2 AND paused=0",
         id,
@@ -26,7 +31,7 @@ func checkNext(db: sqlite.Database):
         elapsed,
         str.FromInt(code as i64)
     )
-    query(
+    storage.query(
         db,
         "UPDATE monitors SET busy=0,due=CASE WHEN revision=?2 THEN unixepoch()+interval ELSE 0 END WHERE id=?1",
         id,
@@ -34,14 +39,14 @@ func checkNext(db: sqlite.Database):
     )
     if sqlite.Commit(db) != 0:
         sqlite.Rollback(db)
-        query(db, "UPDATE monitors SET busy=0,due=unixepoch()+10 WHERE id=?", id)
+        storage.query(db, "UPDATE monitors SET busy=0,due=unixepoch()+10 WHERE id=?", id)
     end
 end
 
 func worker(_arg: void*):
-    db := connect()
+    db := storage.connect()
     defer sqlite.Close(db)
-    until not draining:
+    until not lifecycle.stopping():
         if sqlite.QueryInt(
             db,
             "SELECT EXISTS(SELECT 1 FROM monitors WHERE paused=0 AND busy=0 AND due<=unixepoch())"
@@ -53,8 +58,8 @@ func worker(_arg: void*):
     end
 end
 
-func scheduler():
-    db := connect()
+pub func scheduler():
+    db := storage.connect()
     sqlite.Exec(db, "UPDATE monitors SET busy=0")
     sqlite.Close(db)
     mut workers := Vector {} as Vector<thread.Thread>
@@ -62,7 +67,7 @@ func scheduler():
         t := thread.SpawnStack(worker, null, 0 as u64)
         if not thread.Valid(t):
             printerrln "Worker startup failed", i
-            draining = true
+            lifecycle.stopServer(0)
             break
         end
         workers.Push(t)

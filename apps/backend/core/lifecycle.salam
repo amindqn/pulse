@@ -1,0 +1,26 @@
+import atomic
+import time
+
+mut draining := false
+mut active := atomic.NewI64(0)
+
+pub func stopServer(_sig: int):
+    draining = true
+end
+
+pub func stopping(): bool: ret draining end
+
+pub func beginRequest():
+    atomic.Add(active, 1)
+end
+
+pub func endRequest():
+    atomic.Add(active, -1)
+end
+
+pub func waitForRequests():
+    until atomic.Load(active) > 0:
+        time.Sleep(25)
+    end
+    time.Sleep(50)
+end

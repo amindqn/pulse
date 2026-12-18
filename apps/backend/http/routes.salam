@@ -1,0 +1,23 @@
+import db.sqlite
+import encoding.json
+
+include "../features/monitors/commands.salam"
+include "../features/monitors/queries.salam"
+include "response.salam"
+
+pub func dispatch(h: i64, db: sqlite.Database, user: str, path: str, method: str):
+    uid := json.Get(user, "id")
+    if path == "/api/v1/monitors" and method == "GET":
+        response.success(h, queries.monitorList(h, db, uid))
+        ret
+    end
+    if path == "/api/v1/monitors" and method == "POST":
+        commands.saveMonitor(h, db, uid)
+        ret
+    end
+    if method == "POST":
+        commands.changeMonitor(h, db, uid, path)
+        ret
+    end
+    response.fail(h, 404, "NOT_FOUND", "Monitor not found")
+end

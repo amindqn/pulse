@@ -1,0 +1,66 @@
+h1, h2, h3, p {
+  margin: 0 0 14px;
+}
+
+h1 {
+  font-size: clamp(25px,4vw,34px);
+  letter-spacing: -1px;
+}
+
+h2 {
+  font-size: 19px;
+  letter-spacing: -.4px;
+}
+
+h3 {
+  font-size: 16px;
+}
+
+small, p, label, th {
+  color: var(--muted);
+}
+
+small, label, th {
+  font-size: 13px;
+}
+
+a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+section, aside {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+
+[popover] {
+  margin: auto;
+  max-width: min(460px,94vw);
+}
+
+[popover]::backdrop {
+  background: #12182870;
+}
+
+aside {
+  color: var(--good);
+  padding: 12px 18px;
+  border-left: 4px solid;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap: 18px;
+}

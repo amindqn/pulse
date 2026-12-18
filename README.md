@@ -4,7 +4,7 @@ Monitor public HTTP(S) endpoints, view status transitions, uptime, response-time
 
 ## Set up, seed and run Pulse
 
-Use Salam 0.7.6, SQLite 3.38+ with JSON functions, POSIX make and awk, and Python 3.10+ for black-box tests. Verified on macOS arm64. Requires /usr/bin/curl 8.7+ and a system CA store.
+Use Salam 0.7.6, SQLite 3.38+ with JSON functions, make, and Python 3.10+ for black-box tests. Verified on macOS arm64. Requires /usr/bin/curl 8.7+ and a system CA store.
 
 ### First run
 
@@ -50,9 +50,18 @@ DATABASE=pulse-demo.db PORT=8202 make run
 
 Open [the separate demo](http://127.0.0.1:8202/). The overrides apply only to those commands. See [.env.example](.env.example) for defaults. Set variables in the shell because the app does not load dotenv files. The server binds to loopback. `SECURE_COOKIE=1` requires HTTPS. Never seed a shared deployment.
 
+## Source layout
+
+- [main.salam](main.salam) starts the service. Salam resolves each module through native `include` paths.
+- [HTTP](apps/backend/http) handles requests, guards, responses and routing. [Infrastructure](apps/backend/infrastructure) opens SQLite and applies migrations.
+- [Backend features](apps/backend/features) group authentication and business logic. Monitors own settings and queries. Monitoring owns address validation, probes and worker scheduling.
+- [Pages](apps/frontend/pages) compose [feature views](apps/frontend/features) using [controls and layout](apps/frontend/components). [Styles](apps/frontend/styles) contain the theme and CSS by responsibility.
+- [Shared helpers](packages/shared) release decoded JSON items. [Database](database) holds migrations, seeds and SQL assets.
+- [Unit tests](tests/unit) import production modules directly. [Integration tests](tests/integration) use temporary databases. [Browser checks](tests/browser.cjs) exercise the UI.
+
 ## Architecture
 
-Salam renders HTML on the server and handles same-origin forms and JSON in one executable. The frontend calls the same feature functions and POST routes as API clients. Make assembles source fragments into one compilation unit because multi-input compilation treats files separately. SQLite WAL, per-request connections, bound parameters and ordered user_version migrations keep state local. Sessions store SHA-256 token digests and expire after one day. Passwords use bcrypt cost 10.
+Salam renders HTML on the server and handles same-origin forms and JSON in one executable. The frontend calls the same feature functions and POST routes as API clients. SQLite WAL, per-request connections, bound parameters and ordered user_version migrations keep state local. Sessions store SHA-256 token digests and expire after one day. Passwords use bcrypt cost 10.
 
 ## API
 
@@ -62,7 +71,7 @@ GET monitors?q=&page=0 returns current status, 30 latest checks and incidents. P
 
 ## Checks and boundaries
 
-Run `make format`, `make lint` (compile and check formatting), and `make test` (native Salam unit checks, isolated databases, live HTTP and shutdown). Optional UI test with Playwright for Node and Google Chrome installed: run `node tests/browser.cjs` against a running disposable seeded instance. Set URL for another port. This test changes demo data.
+Run `make format`, `make lint` (check types and formatting), and `make test` (native Salam unit checks, isolated databases, live HTTP and shutdown). Optional UI test with Playwright for Node and Google Chrome installed: run `node tests/browser.cjs` against a running disposable seeded instance. Set URL for another port. This test changes demo data.
 
 Three Salam workers claim due rows with an atomic update. A database lock file prevents duplicate schedulers. Revision checks discard stale results. Uptime is the observed success fraction over at most 500 checks. Retain 100 incidents per monitor. The overview refreshes every 30 seconds. Settings have a separate page to avoid interrupting edits.
 

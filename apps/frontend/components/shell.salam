@@ -1,0 +1,45 @@
+import io
+import net.http
+
+include "controls.salam"
+
+mut stylesheet := io.ReadFile("apps/frontend/styles/theme.css") + io.ReadFile(
+    "apps/frontend/styles/navigation.css"
+) + io.ReadFile(
+    "apps/frontend/styles/layout.css"
+) + io.ReadFile("apps/frontend/styles/forms.css") + io.ReadFile(
+    "apps/frontend/styles/tables.css"
+) + io.ReadFile(
+    "apps/frontend/styles/responsive.css"
+) + io.ReadFile("apps/frontend/styles/monitoring.css")
+
+pub func document(h: i64, inner: str, refresh: bool = false):
+    mut live := ""
+    if refresh: live = "<meta http-equiv=refresh content=30>" end
+    http.SetHeader(
+        h,
+        "Content-Security-Policy",
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    )
+    http.Html(
+        h,
+        "<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'>" +
+            live + "<title>Pulse</title><style>" + stylesheet + "</style></head><body>" + inner +
+            "</body></html>"
+    )
+end
+
+pub func brand(): str:
+    ret "<strong class=brand><span aria-hidden=true>∿</span> Pulse</strong>"
+end
+
+pub func layout(h: i64, user: str, nav: str, content: str, refresh: bool = false):
+    mut notice := ""
+    if http.Query(h, "saved") == "1": notice = "<aside role=status>Changes saved</aside>" end
+    header := "<header><nav>" + brand() + nav + "<small>" + controls.cell(
+        user, "email"
+    ) + "</small>" + controls.form(
+        "auth/logout", "", "Sign out", "quiet"
+    ) + "</nav></header>"
+    document(h, header + "<main>" + notice + content + "</main>", refresh)
+end

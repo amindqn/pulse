@@ -1,0 +1,42 @@
+.bars, .strip {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 60px;
+  margin-block: 12px 24px;
+}
+
+.strip {
+  height: 20px;
+  margin-top: 52px;
+}
+
+.bars i, .strip i {
+  height: 100%;
+  flex: 1;
+  background: var(--good);
+  border-radius: 2px;
+  max-width: 28px;
+}
+
+.bars .offline, .strip .offline {
+  background: var(--bad);
+}
+
+.metric {
+  font-variant-numeric: tabular-nums;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+p, h2 {
+  overflow-wrap: anywhere;
+}
+
+.stack {
+  display: grid;
+  gap: 14px;
+}

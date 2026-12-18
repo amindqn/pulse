@@ -1,13 +1,14 @@
-import os.process
-import net.dns
-import time
-import env
-import str
 import db.sqlite
+import env
+import os.process
+import str
+import time
+
+include "destination.salam"
 
 // Bound DNS separately. Use the same binary as a resolver so libc lookup cannot stall a worker.
-func resolve(host: str, budget: int): str:
-    if publicAddress(host): ret host end
+pub func resolve(host: str, budget: int): str:
+    if destination.publicAddress(host): ret host end
     mut resolver := process.NewCommand("./build/server")
     defer resolver.Free()
     resolver.Env("LOOKUP_HOST", host)
@@ -17,9 +18,9 @@ func resolve(host: str, budget: int): str:
     ret str.Trim(answer.stdout)
 end
 
-func probe(db: sqlite.Database, target: str, timeout: int): int:
+pub func probe(db: sqlite.Database, target: str, timeout: int): int:
     begin := time.NowMillis()
-    host := hostname(db, target)
+    host := destination.hostname(db, target)
     if host == "": ret 0 end
     mut port := "80"
     if str.StartsWith(target, "https://"): port = "443" end
@@ -29,7 +30,7 @@ func probe(db: sqlite.Database, target: str, timeout: int): int:
         port = env.Get("PULSE_FIXTURE_PORT")
     else:
         address = resolve(host, timeout)
-        if not publicAddress(address): ret 0 end
+        if not destination.publicAddress(address): ret 0 end
     end
     remaining := timeout - ((time.NowMillis() - begin) as int)
     if remaining <= 0: ret 0 end

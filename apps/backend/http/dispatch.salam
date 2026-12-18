@@ -1,0 +1,57 @@
+import db.sqlite
+import net.http
+
+include "../core/lifecycle.salam"
+include "../features/auth/credentials.salam"
+include "../features/auth/sessions.salam"
+include "guards.salam"
+include "response.salam"
+include "routes.salam"
+include "../infrastructure/storage.salam"
+include "../../frontend/pages/home.salam"
+include "../../frontend/pages/login.salam"
+
+pub func handle(h: i64):
+    lifecycle.beginRequest()
+    defer lifecycle.endRequest()
+    if lifecycle.stopping():
+        response.fail(h, 503, "STOPPING", "Server shutting down")
+        ret
+    end
+    http.SetHeader(h, "Cache-Control", "no-store")
+    http.SetHeader(h, "X-Content-Type-Options", "nosniff")
+    if not guards.validRequest(h): ret end
+    path := http.Path(h)
+    method := http.Method(h)
+    if path == "/api/v1/health":
+        response.success(h, "{\"ok\":true}")
+        ret
+    end
+    db := storage.connect()
+    defer sqlite.Close(db)
+    if method == "POST" and
+        (path == "/api/v1/auth/register" or path == "/api/v1/auth/login" or
+            path == "/api/v1/auth/logout"):
+        credentials.auth(h, db, path)
+        ret
+    end
+    user := sessions.identity(h, db)
+    defer storage.releaseResult(user)
+    if path == "/" and method == "GET":
+        if user == "":
+            login.loginPage(h)
+        else:
+            home.workspace(h, db, user)
+        end
+        ret
+    end
+    if user == "":
+        response.fail(h, 401, "UNAUTHORIZED", "Sign in first")
+        ret
+    end
+    if path == "/api/v1/auth/me" and method == "GET":
+        response.success(h, user)
+        ret
+    end
+    routes.dispatch(h, db, user, path, method)
+end
