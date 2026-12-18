@@ -1,0 +1,59 @@
+import os.process
+import net.dns
+import time
+import env
+import str
+import db.sqlite
+
+// Bound DNS separately. Use the same binary as a resolver so libc lookup cannot stall a worker.
+func resolve(host: str, budget: int): str:
+    if publicAddress(host): ret host end
+    mut resolver := process.NewCommand("./build/server")
+    defer resolver.Free()
+    resolver.Env("LOOKUP_HOST", host)
+    mut answer := process.RunCommand(resolver, "", budget)
+    defer answer.Free()
+    if not answer.status.Success(): ret "" end
+    ret str.Trim(answer.stdout)
+end
+
+func probe(db: sqlite.Database, target: str, timeout: int): int:
+    begin := time.NowMillis()
+    host := hostname(db, target)
+    if host == "": ret 0 end
+    mut port := "80"
+    if str.StartsWith(target, "https://"): port = "443" end
+    mut address := ""
+    if host == "fixture.test" and env.Has("PULSE_FIXTURE_PORT"):
+        address = "127.0.0.1"
+        port = env.Get("PULSE_FIXTURE_PORT")
+    else:
+        address = resolve(host, timeout)
+        if not publicAddress(address): ret 0 end
+    end
+    remaining := timeout - ((time.NowMillis() - begin) as int)
+    if remaining <= 0: ret 0 end
+    mut cmd := process.NewCommand("/usr/bin/curl")
+    defer cmd.Free()
+    cmd.Arg("-q")
+    cmd.Arg("--silent")
+    cmd.Arg("--globoff")
+    cmd.Arg("--proto")
+    cmd.Arg("=http,https")
+    cmd.Arg("--noproxy")
+    cmd.Arg("*")
+    cmd.Arg("--connect-to")
+    cmd.Arg("::" + address + ":" + port)
+    cmd.Arg("--max-filesize")
+    cmd.Arg("1048576")
+    cmd.Arg("--output")
+    cmd.Arg("/dev/null")
+    cmd.Arg("--write-out")
+    cmd.Arg("%{http_code}")
+    cmd.Arg("--url")
+    cmd.Arg(target)
+    mut response := process.RunCommand(cmd, "", remaining)
+    defer response.Free()
+    if not response.status.Success() or response.timed_out: ret 0 end
+    ret str.ToInt(response.stdout)
+end

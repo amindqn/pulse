@@ -1,0 +1,66 @@
+import thread
+import db.sqlite
+import time
+import encoding.json
+
+func checkNext(db: sqlite.Database):
+    job := query(
+        db,
+        "UPDATE monitors SET busy=1 WHERE id=(SELECT id FROM monitors WHERE paused=0 AND busy=0 AND due<=unixepoch() ORDER BY due,id LIMIT 1) RETURNING json_object('id',id,'url',url,'timeout',timeout,'revision',revision)"
+    )
+    if job == "": ret end
+    id := json.Get(job, "id")
+    revision := json.Get(job, "revision")
+    begin := time.NowMillis()
+    code := probe(db, json.Get(job, "url"), json.GetInt(job, "timeout")*1000)
+    elapsed := str.FromInt(time.NowMillis() - begin)
+    if sqlite.Exec(db, "BEGIN IMMEDIATE") != 0: ret end
+    query(
+        db,
+        "INSERT INTO checks(monitor,ms,code,online) SELECT id,?3,?4,expected=?4 FROM monitors WHERE id=?1 AND revision=?2 AND paused=0",
+        id,
+        revision,
+        elapsed,
+        str.FromInt(code as i64)
+    )
+    query(
+        db,
+        "UPDATE monitors SET busy=0,due=CASE WHEN revision=?2 THEN unixepoch()+interval ELSE 0 END WHERE id=?1",
+        id,
+        revision
+    )
+    sqlite.Commit(db)
+end
+
+func worker(_arg: void*):
+    db := connect()
+    defer sqlite.Close(db)
+    until not draining:
+        if sqlite.QueryInt(
+            db,
+            "SELECT EXISTS(SELECT 1 FROM monitors WHERE paused=0 AND busy=0 AND due<=unixepoch())"
+        ) == 1:
+            checkNext(db)
+        else:
+            time.Sleep(150)
+        end
+    end
+end
+
+func scheduler():
+    db := connect()
+    sqlite.Exec(db, "UPDATE monitors SET busy=0")
+    sqlite.Close(db)
+    mut workers := Vector {} as Vector<thread.Thread>
+    repeat 3 in i:
+        t := thread.SpawnStack(worker, null, 0 as u64)
+        if not thread.Valid(t):
+            printerrln "Worker startup failed", i
+            draining = true
+            break
+        end
+        workers.Push(t)
+    end
+    thread.JoinAll(workers)
+    workers.Free()
+end

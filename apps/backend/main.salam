@@ -1,3 +1,4 @@
+import os.lockfile
 import net.http
 import net.router
 import env
@@ -53,8 +54,15 @@ func handle(h: i64):
 end
 
 func main(): int:
+    if env.Has("LOOKUP_HOST"):
+        println dns.Lookup(env.Get("LOOKUP_HOST"))
+        ret 0
+    end
     initialize()
     if env.Has("INIT_ONLY"): ret 0 end
+    mut lock := lockfile.Acquire(env.GetOr("DATABASE", "pulse.db") + ".lock")
+    if not lock.acquired: ret 1 end
+    defer lockfile.Release(lock)
     mut routes := router.NewRouter()
     router.SetFallback(routes, handle)
     mut server := http.NewServer(env.GetInt("PORT", 8102) as int)
@@ -64,9 +72,7 @@ func main(): int:
     signal(2, stopServer as void*)
     signal(15, stopServer as void*)
     if not http.RunBackground(server): ret 1 end
-    until not draining:
-        time.Sleep(100)
-    end
+    scheduler()
     until atomic.Load(active) > 0:
         time.Sleep(25)
     end
